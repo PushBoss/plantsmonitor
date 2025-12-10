@@ -25,6 +25,8 @@ const GardenSelection: React.FC<GardenSelectionProps> = ({
   const [editingGarden, setEditingGarden] = useState<Garden | null>(null);
   const [deviceId, setDeviceId] = useState('');
   const [sensorName, setSensorName] = useState('');
+  const [deviceModel, setDeviceModel] = useState('');
+  const [serialNumber, setSerialNumber] = useState('');
 
   const handleAddGarden = () => {
     if (newGardenName.trim()) {
@@ -39,6 +41,8 @@ const GardenSelection: React.FC<GardenSelectionProps> = ({
     setEditingGarden(garden);
     setDeviceId(garden.roomAlertConfig?.deviceId || '');
     setSensorName(garden.roomAlertConfig?.sensorName || '');
+    setDeviceModel(garden.roomAlertConfig?.model || '');
+    setSerialNumber(garden.roomAlertConfig?.serialNumber || '');
   };
 
   const handleSaveConfig = () => {
@@ -47,13 +51,17 @@ const GardenSelection: React.FC<GardenSelectionProps> = ({
         ...editingGarden,
         roomAlertConfig: deviceId.trim() ? {
           deviceId: deviceId.trim(),
-          sensorName: sensorName.trim() || 'Room Alert Sensor'
+          sensorName: sensorName.trim() || 'Room Alert Sensor',
+          model: deviceModel.trim() || undefined,
+          serialNumber: serialNumber.trim() || undefined
         } : undefined
       };
       onUpdateGarden(updatedGarden);
       setEditingGarden(null);
       setDeviceId('');
       setSensorName('');
+      setDeviceModel('');
+      setSerialNumber('');
     }
   };
 
@@ -161,7 +169,7 @@ const GardenSelection: React.FC<GardenSelectionProps> = ({
 
         {editingGarden && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-            <div className="bg-white rounded-2xl p-6 w-full max-w-md">
+            <div className="bg-white rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
               <h2 className="text-2xl font-bold text-gray-800 mb-4">Configure Room Alert</h2>
               <p className="text-gray-600 mb-4">
                 Connect your Room Alert device to display live temperature and humidity data for <strong>{editingGarden.name}</strong>.
@@ -169,23 +177,53 @@ const GardenSelection: React.FC<GardenSelectionProps> = ({
               
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Room Alert Device ID *
+                  Device Model
+                </label>
+                <select
+                  value={deviceModel}
+                  onChange={(e) => setDeviceModel(e.target.value)}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                >
+                  <option value="">Select Model (Optional)</option>
+                  <option value="RA3">Room Alert 3 (RA3)</option>
+                  <option value="RA12S">Room Alert 12S</option>
+                  <option value="RA32E">Room Alert 32E</option>
+                  <option value="RA4E">Room Alert 4E</option>
+                </select>
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Serial Number (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={serialNumber}
+                  onChange={(e) => setSerialNumber(e.target.value)}
+                  placeholder="e.g., RA3E-A46074"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
+                />
+              </div>
+
+              <div className="mb-4">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Device ID / MAC Address *
                 </label>
                 <input
                   type="text"
                   value={deviceId}
                   onChange={(e) => setDeviceId(e.target.value)}
-                  placeholder="e.g., RA-12345"
+                  placeholder="e.g., RA3E-A46074 or 00:80:A3:A4:60:74"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500"
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                  Find this in your Room Alert account settings
+                  Serial number, MAC address, or UUID from your device
                 </p>
               </div>
 
               <div className="mb-4">
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Sensor Name (Optional)
+                  Friendly Name (Optional)
                 </label>
                 <input
                   type="text"
@@ -208,11 +246,51 @@ const GardenSelection: React.FC<GardenSelectionProps> = ({
                     setEditingGarden(null);
                     setDeviceId('');
                     setSensorName('');
+                    setDeviceModel('');
+                    setSerialNumber('');
                   }}
                   className="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-300"
                 >
                   Cancel
                 </button>
+              </div>
+
+              <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                <p className="text-xs text-blue-800 font-medium mb-2">Quick Setup - Available Devices:</p>
+                
+                <div className="mb-3 pb-3 border-b border-blue-200">
+                  <p className="text-xs text-blue-700 font-semibold">RA3E Device</p>
+                  <p className="text-xs text-blue-700">Serial: RA3E-A46074</p>
+                  <p className="text-xs text-blue-700">MAC: 00:80:A3:A4:60:74</p>
+                  <button
+                    onClick={() => {
+                      setDeviceModel('RA3');
+                      setSerialNumber('RA3E-A46074');
+                      setDeviceId('RA3E-A46074');
+                      setSensorName('RA3 Sensor');
+                    }}
+                    className="mt-2 text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
+                  >
+                    Use This Device
+                  </button>
+                </div>
+
+                <div>
+                  <p className="text-xs text-blue-700 font-semibold">RA12S Device</p>
+                  <p className="text-xs text-blue-700">Serial: RA12S-703DEF</p>
+                  <p className="text-xs text-blue-700">MAC: 50:62:55:70:3D:EF</p>
+                  <button
+                    onClick={() => {
+                      setDeviceModel('RA12S');
+                      setSerialNumber('RA12S-703DEF');
+                      setDeviceId('RA12S-703DEF');
+                      setSensorName('RA12S Sensor');
+                    }}
+                    className="mt-2 text-xs bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700"
+                  >
+                    Use This Device
+                  </button>
+                </div>
               </div>
             </div>
           </div>

@@ -5,6 +5,8 @@ export interface Garden {
   roomAlertConfig?: {
     deviceId: string;
     sensorName: string;
+    model?: string;
+    serialNumber?: string;
   };
 }
 

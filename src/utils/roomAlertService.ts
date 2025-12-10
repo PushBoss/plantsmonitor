@@ -13,13 +13,13 @@ import { RoomAlertData, RoomAlertResponse } from '@/types';
  * 4. Create a .env file with your credentials
  */
 
-const ROOM_ALERT_BASE_URL = import.meta.env.VITE_ROOM_ALERT_BASE_URL || 'https://avtech.com/api/v1';
+const ROOM_ALERT_BASE_URL = import.meta.env.VITE_ROOM_ALERT_BASE_URL || '/api/roomalert';
 const ROOM_ALERT_API_KEY = import.meta.env.VITE_ROOM_ALERT_API_KEY;
 
 export class RoomAlertService {
   /**
    * Fetch current sensor data from Room Alert device
-   * @param deviceId - Your Room Alert device ID
+   * @param deviceId - Your Room Alert device ID (UUID format)
    * @param sensorName - Optional: specific sensor name to filter
    */
   static async fetchSensorData(
@@ -27,47 +27,65 @@ export class RoomAlertService {
     sensorName?: string
   ): Promise<RoomAlertData | null> {
     try {
-      // For Room Alert devices, the API endpoint varies by model
-      // This is a generic example - adjust based on your specific device
-      const url = `${ROOM_ALERT_BASE_URL}/devices/${deviceId}/sensors`;
+      // Room Alert public API endpoint through Vite proxy
+      // This bypasses CORS by routing through the dev server
+      const url = `${ROOM_ALERT_BASE_URL}/public/device/${deviceId}`;
       
       const headers: HeadersInit = {
         'Content-Type': 'application/json',
+        'Accept': 'application/json',
       };
 
-      // Add API key if configured
+      // Add API key if configured (usually not needed for public endpoints)
       if (ROOM_ALERT_API_KEY) {
         headers['Authorization'] = `Bearer ${ROOM_ALERT_API_KEY}`;
       }
 
-      const response = await fetch(url, { headers });
+      const response = await fetch(url, { 
+        headers
+      });
       
       if (!response.ok) {
         throw new Error(`Room Alert API error: ${response.status} ${response.statusText}`);
       }
 
-      const data: RoomAlertResponse = await response.json();
+      const data = await response.json();
       
-      // Parse sensor data to extract temperature and humidity
-      const tempSensor = data.sensor_data.find(s => 
-        s.name.toLowerCase().includes('temp') || s.unit === '°F' || s.unit === '°C'
-      );
-      
-      const humiditySensor = data.sensor_data.find(s => 
-        s.name.toLowerCase().includes('humidity') || s.unit === '%'
-      );
+      // Room Alert API returns sensors array with readings
+      // Each sensor has: name, value, unit, etc.
+      let temperature = null;
+      let humidity = null;
 
-      if (!tempSensor || !humiditySensor) {
-        console.error('Temperature or humidity sensor not found in Room Alert data');
+      // Look for temperature sensor
+      if (data.sensors && Array.isArray(data.sensors)) {
+        const tempSensor = data.sensors.find((s: any) => 
+          s.name?.toLowerCase().includes('temp') || 
+          s.unit === '°F' || 
+          s.unit === '°C' ||
+          s.type === 'temperature'
+        );
+        
+        const humiditySensor = data.sensors.find((s: any) => 
+          s.name?.toLowerCase().includes('humidity') || 
+          s.unit === '%' ||
+          s.type === 'humidity'
+        );
+
+        if (tempSensor) temperature = parseFloat(tempSensor.value);
+        if (humiditySensor) humidity = parseFloat(humiditySensor.value);
+      }
+
+      if (temperature === null || humidity === null) {
+        console.error('Temperature or humidity sensor not found in Room Alert data', data);
         return null;
       }
 
       return {
-        temperature: tempSensor.value,
-        humidity: humiditySensor.value,
-        timestamp: new Date(data.timestamp),
+        temperature,
+        humidity,
+        timestamp: new Date(data.timestamp || data.last_updated || Date.now()),
         deviceId: deviceId,
-        sensorName: sensorName || data.device_name
+        sensorName: sensorName || data.name || 'Room Alert 12S'
       };
     } catch (error) {
       console.error('Error fetching Room Alert data:', error);

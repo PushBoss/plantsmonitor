@@ -14,4 +14,14 @@ export default defineConfig({
       '@/constants': path.resolve(__dirname, './src/constants'),
     },
   },
+  server: {
+    proxy: {
+      '/api/roomalert': {
+        target: 'https://account.roomalert.com',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/roomalert/, ''),
+        secure: true,
+      },
+    },
+  },
 })
